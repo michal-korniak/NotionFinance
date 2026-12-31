@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, LogOut, Moon, Pencil, Plus, RefreshCw, Sun } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, LogOut, Moon, RefreshCw, Sun } from 'lucide-react';
 import type { CashItem, Snapshot } from '../types/savings';
 import type { SavingsController } from '../hooks/useSavings';
 import type { Theme } from '../hooks/useTheme';
 import { usePref } from '../hooks/usePref';
 import { fmtDate, fmtExact, fmtMonth, fmtSigned, fmtZl, plural } from '../lib/format';
-import { editDraft, newDraft, type SnapshotDraft } from '../lib/draft';
 import { hasBalance, hasCashFlow, hasGain, inPeriod, isEmptyMonth, isNextMonth, toMonths, type CashFlowMonth, type GainMonth, type Month, type PeriodKey } from '../lib/months';
 import type { FinanceImport } from '../lib/notion/notionFinance';
 import { average, categoryTotals, projectTrend, sum, sumAmounts } from '../lib/stats';
 import { BalanceChart, CashFlowChart, CompositionChart, MonthlyGainChart, readChartColors, TrendChart, type ChartColors, type Series } from './charts';
-import { SnapshotEditor } from './SnapshotEditor';
 import { AccountsTable, CategoryBreakdown, type Baseline, Change } from './tables';
 
 interface DashboardProps {
@@ -75,7 +73,6 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
   const [comparison, setComparison] = usePref<string>('compare-with', 'previous');
   const [trendYearsPref, setTrendYears] = usePref<string>('trend-years', '1');
   const [detailMonth, setDetailMonth] = useState<string | null>(null);
-  const [editing, setEditing] = useState<SnapshotDraft | null>(null);
   const [colors, setColors] = useState<ChartColors>(readChartColors);
 
   // The theme class is toggled in an effect of the parent, which runs after this component's effects; waiting a frame reads the new colors.
@@ -130,7 +127,6 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
     return monthBefore && hasCashFlow(monthBefore) && isNextMonth(monthBefore.month, detail.month) ? { label: fmtMonth(monthBefore.month), amounts: new Map(categoryTotals(items(monthBefore)).map((c) => [c.category, c.total])) } : null;
   };
 
-  const edit = (snapshot: Snapshot) => setEditing(editDraft(snapshot, snapshots));
 
   return (
     <>
@@ -160,7 +156,6 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
         <div className="wrap toolbar">
           <label>Period<select value={period} onChange={(e) => setPeriod(e.target.value)}>{periodOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           {period === 'custom' && [{ label: 'From', value: from, change: changeFrom }, { label: 'To', value: to, change: changeTo }].map(({ label, value, change }) => <label key={label}>{label}<select value={value} onChange={(e) => change(e.target.value)}>{[...selectableMonths].reverse().map((month) => <option key={month} value={month}>{fmtMonth(month)}</option>)}</select></label>)}
-          <button type="button" className="primary-btn add" disabled={loading !== null} onClick={() => setEditing(newDraft(snapshots))}><Plus className="size-4" />New month</button>
         </div>
       </header>
 
@@ -185,7 +180,7 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
               <button type="button" className="row-btn" aria-label="Next month" disabled={!newer} onClick={() => newer && setDetailMonth(newer.month)}><ChevronRight className="size-5" /></button>
               <span className="section-sum">{fmtZl(detail.income)} − {fmtZl(detail.expenses)} = <Change value={detail.income - detail.expenses} /></span>
               <span className="segmented" role="radiogroup" aria-label="Compare categories with">{[['previous', 'vs previous month'], ['average', 'vs average']].map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={comparison === key} className={comparison === key ? 'on' : ''} onClick={() => setComparison(key!)}>{label}</button>)}</span>
-              <button type="button" className="text-btn" onClick={() => edit(detail.snapshot)}><Pencil className="size-4" />Edit</button>
+              <a className="text-btn" href={detail.snapshot.url} target="_blank" rel="noreferrer"><ExternalLink className="size-4" />Open in Notion</a>
             </div>
             <div className="grid2">
               <Panel title="Expenses" hint={<b className="panel-total">{fmtZl(detail.expenses)}</b>}><CategoryBreakdown key={detail.month} items={detail.snapshot.expenses} baseline={baseline(view.expenseAverages, (m) => m.snapshot.expenses)} color={colors.series[1]!} /></Panel>
@@ -212,7 +207,6 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
           {last && <Panel title="Accounts" hint={`on ${fmtDate(last.date)}`}><AccountsTable current={last} previous={view.previousBalance} bankColor={bankColor} /></Panel>}
         </div>
       </main>
-      {editing && data && <SnapshotEditor initial={editing} snapshots={snapshots} options={data.options} controller={controller} onClose={() => setEditing(null)} />}
     </>
   );
 }

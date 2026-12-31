@@ -9,22 +9,14 @@ export const SNAPSHOT_PROPERTIES = { name: 'Nazwa', date: 'Data', savings: 'Oszc
 export const ACCOUNT_PROPERTIES = { name: 'Nazwa', snapshot: 'Snapshot', bank: 'Bank', amount: 'Kwota' } as const;
 export const CASH_PROPERTIES = { name: 'Nazwa', snapshot: 'Snapshot', category: 'Kategoria', amount: 'Kwota', note: 'Uwagi' } as const;
 
-export interface DataSources {
+interface DataSources {
   snapshots: string;
   savings: string;
   income: string;
   expenses: string;
 }
 
-export interface FinanceOptions {
-  banks: string[];
-  incomeCategories: string[];
-  expenseCategories: string[];
-}
-
 export interface FinanceImport {
-  sources: DataSources;
-  options: FinanceOptions;
   snapshots: Snapshot[];
   undatedSnapshots: string[];
   unlinkedRows: string[];
@@ -61,7 +53,7 @@ const toAccount = (page: NotionPage): Account => ({ id: page.id, bank: option(pa
 
 const toCashItem = (page: NotionPage): CashItem => ({ id: page.id, name: text(page, CASH_PROPERTIES.name), category: option(page, CASH_PROPERTIES.category), amount: number(page, CASH_PROPERTIES.amount), note: text(page, CASH_PROPERTIES.note), url: page.url });
 
-export function buildSnapshots(pages: Record<keyof DataSources, NotionPage[]>): Pick<FinanceImport, 'snapshots' | 'undatedSnapshots' | 'unlinkedRows'> {
+function buildSnapshots(pages: Record<keyof DataSources, NotionPage[]>): Pick<FinanceImport, 'snapshots' | 'undatedSnapshots' | 'unlinkedRows'> {
   const snapshotIds = new Set(pages.snapshots.map((page) => page.id));
   const linkedSnapshot = (page: NotionPage) => { const id = relatedId(page, ACCOUNT_PROPERTIES.snapshot); return id && snapshotIds.has(id) ? id : null; };
   const rows = { savings: groupBy(pages.savings, linkedSnapshot), income: groupBy(pages.income, linkedSnapshot), expenses: groupBy(pages.expenses, linkedSnapshot) };
@@ -81,8 +73,6 @@ function requireProperties(schema: Record<string, NotionPropertySchema>, databas
   const missing = Object.values(properties).filter((property) => !schema[property]);
   if (missing.length) throw new NotionError(400, 'missing_property', `The ${database} database has no ${missing.map((m) => `"${m}"`).join(', ')} property. Paste the link to the whole Finanse page.`);
 }
-
-const optionNames = (property: NotionPropertySchema | undefined) => property?.select?.options.map((o) => o.name) ?? [];
 
 // The link can lead to the page holding the four databases or straight to Snapshoty, whose relations point to the other three.
 export async function importFinance(token: string, linkedId: string, onProgress: (message: string) => void): Promise<FinanceImport> {
@@ -105,10 +95,9 @@ export async function importFinance(token: string, linkedId: string, onProgress:
   requireProperties(savingsSchema, SNAPSHOT_PROPERTIES.savings, ACCOUNT_PROPERTIES);
   requireProperties(incomeSchema, SNAPSHOT_PROPERTIES.income, CASH_PROPERTIES);
   requireProperties(expensesSchema, SNAPSHOT_PROPERTIES.expenses, CASH_PROPERTIES);
-  const options: FinanceOptions = { banks: optionNames(savingsSchema[ACCOUNT_PROPERTIES.bank]), incomeCategories: optionNames(incomeSchema[CASH_PROPERTIES.category]), expenseCategories: optionNames(expensesSchema[CASH_PROPERTIES.category]) };
 
   const loaded = { snapshots: 0, savings: 0, income: 0, expenses: 0 };
   const load = (key: keyof DataSources) => client.queryAllPages(sources[key], (count) => { loaded[key] = count; onProgress(`Loading… ${Object.values(loaded).reduce((a, b) => a + b, 0)} rows`); });
   const [snapshots, savings, income, expenses] = await Promise.all([load('snapshots'), load('savings'), load('income'), load('expenses')]);
-  return { sources, options, ...buildSnapshots({ snapshots, savings, income, expenses }), fetchedAt: new Date().toISOString() };
+  return { ...buildSnapshots({ snapshots, savings, income, expenses }), fetchedAt: new Date().toISOString() };
 }

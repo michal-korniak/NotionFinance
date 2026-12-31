@@ -3,7 +3,7 @@ import { ChevronRight, ExternalLink } from 'lucide-react';
 import type { CashItem } from '../types/savings';
 import { fmtExact, fmtMonth, fmtPct, fmtSigned, fmtZl } from '../lib/format';
 import type { BalanceMonth } from '../lib/months';
-import { nameKey, shortAccountName } from '../lib/names';
+import { shortAccountName } from '../lib/names';
 import { parseNoteParts } from '../lib/note';
 import { accountKey, accountTotals, bankTotals, categoryTotals } from '../lib/stats';
 
@@ -36,9 +36,6 @@ export function AccountsTable({ current, previous, bankColor }: { current: Balan
   );
 }
 
-// A small-spending row is named after its category, so listing it under the category would only repeat the name.
-const isSummaryRow = (item: CashItem, category: string) => nameKey(item.name) === nameKey(category);
-
 function Note({ note }: { note: string }) {
   const parts = parseNoteParts(note);
   if (!parts) return <p className="note">{note}</p>;
@@ -66,23 +63,21 @@ export function CategoryBreakdown({ items, baseline, color }: { items: CashItem[
       {baseline && <div className="legend"><i />{baseline.label}</div>}
       {categories.map(({ category, items: rows, total }) => {
         const usual = baseline ? baseline.amounts.get(category) ?? 0 : undefined;
-        const summaryItem = rows.length === 1 && isSummaryRow(rows[0]!, category) ? rows[0]! : null;
-        const expandable = rows.length > 0 && (!summaryItem || Boolean(summaryItem.note));
         const row = (
           <>
-            <span className="category">{category || 'No category'}{expandable && <ChevronRight className="chevron size-4" />}</span>
+            <span className="category">{category || 'No category'}{rows.length > 0 && <ChevronRight className="chevron size-4" />}</span>
             {usual !== undefined && <span className="versus">{fmtSigned(total - usual)}</span>}
-            <span className="total">{fmtZl(total)}{summaryItem && <NotionLink item={summaryItem} />}</span>
+            <span className="total">{fmtZl(total)}</span>
             <span className="track">{total > 0 && <i className="fill" style={{ width: width(total), background: color }} />}{usual !== undefined && <i className="usual" style={{ left: width(usual) }} />}</span>
           </>
         );
-        if (!expandable) return <div key={category} className={rows.length ? 'category-row' : 'category-row absent'}>{row}</div>;
+        if (!rows.length) return <div key={category} className="category-row absent">{row}</div>;
         return (
           <details key={category}>
             <summary>{row}</summary>
             <div className="items">{rows.map((item) => (
               <div key={item.id} className="item">
-                {!summaryItem && <div className="item-head"><span>{item.name}</span><span className="amount">{item.amount === null ? '—' : fmtExact(item.amount)}<NotionLink item={item} /></span></div>}
+                <div className="item-head"><span>{item.name}</span><span className="amount">{item.amount === null ? '—' : fmtExact(item.amount)}<NotionLink item={item} /></span></div>
                 {item.note && <Note note={item.note} />}
               </div>
             ))}</div>

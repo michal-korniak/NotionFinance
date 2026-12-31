@@ -1,8 +1,4 @@
 import { useCallback, useRef, useState } from 'react';
-import type { Snapshot } from '../types/savings';
-import type { SnapshotDraft } from '../lib/draft';
-import { NotionClient } from '../lib/notion/notionClient';
-import { saveSnapshot as writeSnapshot, trashSnapshot } from '../lib/notion/notionSave';
 import { importFinance, type FinanceImport } from '../lib/notion/notionFinance';
 import { notionSettings, parseDatabaseId } from '../lib/notion/notionSettings';
 
@@ -23,8 +19,6 @@ export interface SavingsController {
   connected: boolean;
   connect: (token: string, databaseInput: string) => Promise<string | null>;
   refresh: () => Promise<void>;
-  saveSnapshot: (draft: SnapshotDraft) => Promise<void>;
-  deleteSnapshot: (snapshot: Snapshot) => Promise<void>;
   disconnect: () => void;
 }
 
@@ -68,25 +62,7 @@ export function useSavings(): SavingsController {
     return failure;
   }, [load]);
 
-  // Reads everything back afterwards, so the dashboard shows what Notion really holds.
-  const write = useCallback(async (action: (client: NotionClient) => Promise<void>) => {
-    if (busy.current) throw new Error('Still talking to Notion, try again in a moment.');
-    busy.current = true;
-    setLoading('Saving…');
-    try {
-      await action(new NotionClient(notionSettings.token()));
-    } finally {
-      busy.current = false;
-      setLoading(null);
-    }
-    await refresh();
-  }, [refresh]);
-
-  const sources = data?.sources;
-  const saveSnapshot = useCallback((draft: SnapshotDraft) => write(async (client) => { if (sources) await writeSnapshot(client, sources, draft, setLoading); }), [write, sources]);
-  const deleteSnapshot = useCallback((snapshot: Snapshot) => write((client) => trashSnapshot(client, snapshot, setLoading)), [write]);
-
   const disconnect = useCallback(() => { notionSettings.forgetToken(); writeCache(null); setData(null); setConnected(false); }, []);
 
-  return { data, loading, error, connected, connect, refresh, saveSnapshot, deleteSnapshot, disconnect };
+  return { data, loading, error, connected, connect, refresh, disconnect };
 }

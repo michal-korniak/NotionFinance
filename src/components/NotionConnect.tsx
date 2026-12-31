@@ -71,7 +71,7 @@ export function NotionConnect({ onConnect, progress, loadError }: NotionConnectP
           <details className="mt-4 text-xs text-zinc-500">
             <summary className="cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-300">How do I get a token?</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed">
-              <li>Open <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noreferrer" className="text-zinc-700 underline underline-offset-2 dark:text-zinc-300">notion.so/profile/integrations</a> and create an internal integration that can read, update and insert content.</li>
+              <li>Open <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noreferrer" className="text-zinc-700 underline underline-offset-2 dark:text-zinc-300">notion.so/profile/integrations</a> and create an internal integration that can read content. Nothing more is needed, since this page never changes anything in Notion.</li>
               <li>Copy its "Internal Integration Secret" (it starts with <code className="font-mono">ntn_</code>).</li>
               <li>In Notion, open the <span className="font-medium">Finanse</span> page, click <span className="font-medium">•••</span> → <span className="font-medium">Connections</span> and add your integration. The databases on the page are included.</li>
             </ol>

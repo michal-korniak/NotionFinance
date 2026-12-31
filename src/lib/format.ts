@@ -11,8 +11,6 @@ export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 
 export const monthStart = (s: string) => `${s.slice(0, 7)}-01`;
 export const addMonths = (s: string, n: number) => { const d = parseDate(s); return isoDate(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 
-export const monthEnd = (month: string) => { const d = parseDate(`${month}-01`); return isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
-
 const MINUS = '−';
 const grouped = (n: number, digits: number) => { const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }); return n < 0 && /[1-9]/.test(text) ? `${MINUS}${text}` : text; };
 

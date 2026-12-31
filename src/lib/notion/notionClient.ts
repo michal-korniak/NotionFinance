@@ -40,7 +40,6 @@ export interface NotionPropertySchema {
   id: string;
   name: string;
   type: string;
-  select?: { options: { name: string }[] };
   relation?: { data_source_id?: string };
 }
 
@@ -64,7 +63,7 @@ interface NotionDatabase {
 function friendlyMessage(status: number, code: string, message: string): string {
   if (status === 401) return 'Notion rejected the token. Check that it is the secret of an internal integration.';
   if (status === 404 || code === 'object_not_found') return 'Not found. Check the link and that the Finanse page is shared with your integration (••• → Connections).';
-  if (status === 403) return 'The integration has no access. Give it permission to read, update and insert content.';
+  if (status === 403) return 'The integration has no access. Give it permission to read content.';
   if (status === 502 || status === 504) return 'Could not reach Notion through the proxy. Locally, run the app with "npm run dev" or "npm run preview".';
   return message || `The request to Notion failed (${status}).`;
 }
@@ -92,17 +91,15 @@ export class NotionClient {
     if (elapsed < MIN_INTERVAL_MS) await wait(MIN_INTERVAL_MS - elapsed);
     this.lastRequest = Date.now();
 
-    // A create that seems to have failed may still have gone through, and repeating it would add the row twice.
-    const repeatable = !(method === 'POST' && path === '/pages');
     let response: Response;
     try {
       response = await fetch(`${API_BASE}${path}`, { method, headers: { Authorization: `Bearer ${this.token}`, 'Notion-Version': NOTION_VERSION, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
     } catch {
-      if (repeatable && attempt < MAX_ATTEMPTS) { await wait(1000 * attempt); return this.send(method, path, body, attempt + 1); }
+      if (attempt < MAX_ATTEMPTS) { await wait(1000 * attempt); return this.send(method, path, body, attempt + 1); }
       throw new NotionError(0, 'network', 'Network error while talking to Notion.');
     }
 
-    if ((response.status === 429 || (repeatable && response.status >= 500)) && attempt < MAX_ATTEMPTS) {
+    if ((response.status === 429 || response.status >= 500) && attempt < MAX_ATTEMPTS) {
       const retryAfter = Number(response.headers.get('Retry-After'));
       await wait(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * attempt);
       return this.send(method, path, body, attempt + 1);
@@ -151,13 +148,5 @@ export class NotionClient {
       cursor = list.has_more ? list.next_cursor : null;
     } while (cursor);
     return pages;
-  }
-
-  createPage(dataSourceId: string, properties: Record<string, unknown>): Promise<NotionPage> {
-    return this.request('POST', '/pages', { parent: { type: 'data_source_id', data_source_id: dataSourceId }, properties });
-  }
-
-  updatePage(pageId: string, body: { properties?: Record<string, unknown>; in_trash?: boolean }): Promise<NotionPage> {
-    return this.request('PATCH', `/pages/${pageId}`, body);
   }
 }
