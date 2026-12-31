@@ -149,7 +149,6 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
                 <div className="hero-sub">{latest.previousGain !== null ? <><Change value={latest.gain - latest.previousGain} /> vs the month before</> : latest.gainSource === 'cash-flow' ? 'income minus expenses' : ' '}</div>
               </>
             )}
-            {last && <div className="hero-total">Total <b>{fmtZl(last.total)}</b> on {fmtDate(last.date)}</div>}
             <div className="hero-sub small">{loading ?? (data ? `Updated ${new Date(data.fetchedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · ${plural(allMonths.filter((m) => !isEmptyMonth(m)).length, 'month')} with data` : '')}</div>
           </div>
         </div>
@@ -162,9 +161,10 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
       <main className="wrap content">
         {error && <div className="error" role="alert">Could not load data from Notion. {error}</div>}
         {data && <Warnings months={allMonths} data={data} />}
-        {latest && (
+        {(last || latest) && (
           <section className="kpis">
-            <Kpi label="Average month" value={fmtSigned(view.averageGain)}>over {plural(view.gains.length, 'month')}</Kpi>
+            {last && <Kpi label="Total savings" value={fmtZl(last.total)}>on {fmtDate(last.date)}</Kpi>}
+            {latest && <Kpi label="Average month" value={fmtSigned(view.averageGain)}>over {plural(view.gains.length, 'month')}</Kpi>}
             {view.cashFlows.length > 0 && <Kpi label="Average income" value={fmtZl(view.income / view.cashFlows.length)}>over {plural(view.cashFlows.length, 'month')}</Kpi>}
             {view.cashFlows.length > 0 && <Kpi label="Average expenses" value={fmtZl(view.expenses / view.cashFlows.length)}>taxes included</Kpi>}
           </section>

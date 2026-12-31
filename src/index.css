@@ -82,8 +82,6 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans)
 .hero-figure { justify-self: end; text-align: right; }
 .hero-label { font-size: 14px; color: var(--hero-muted); font-weight: 600; }
 .hero-value { font-size: clamp(44px, 5vw, 64px); line-height: 1.05; font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
-.hero-total { font-size: 16px; color: var(--hero-muted); margin-top: 14px; }
-.hero-total b { color: var(--hero-ink); }
 .hero-sub { font-size: 14px; color: var(--hero-muted); margin-top: 6px; }
 .hero-sub .up { color: #6ff0ae; }
 .hero-sub .down { color: #ff9b91; }
