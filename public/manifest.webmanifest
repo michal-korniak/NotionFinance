@@ -1,0 +1,14 @@
+{
+  "name": "NotionFinance",
+  "short_name": "Finance",
+  "description": "Monthly gain, income and expenses from Notion",
+  "lang": "en",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#13294b",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
