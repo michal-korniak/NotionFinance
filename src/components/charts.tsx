@@ -78,6 +78,7 @@ export function BalanceChart({ months, colors: c }: { months: BalanceMonth[]; co
   return <div className="chart"><canvas ref={ref} role="img" aria-label="Total savings at the end of each month" /></div>;
 }
 
+const MIN_YEAR_LABEL_GAP = 44;
 const isWholeYear = (index: number) => index > 0 && index % 12 === 0;
 
 const yearlyTrendValues = (trend: Trend, c: ChartColors): Plugin => ({
@@ -85,6 +86,9 @@ const yearlyTrendValues = (trend: Trend, c: ChartColors): Plugin => ({
   afterDatasetsDraw: (chart) => {
     const { ctx } = chart;
     const start = chart.data.labels!.length - trend.points.length;
+    const points = chart.getDatasetMeta(1).data;
+    const yearsPerLabel = Math.ceil(MIN_YEAR_LABEL_GAP / (points[start + 12]!.x - points[start]!.x));
+    const isLabelled = (index: number) => isWholeYear(index) && (trend.points.length - 1 - index) / 12 % yearsPerLabel === 0;
     ctx.save();
     ctx.fillStyle = c.ink;
     ctx.strokeStyle = c.panel;
@@ -93,7 +97,7 @@ const yearlyTrendValues = (trend: Trend, c: ChartColors): Plugin => ({
     ctx.font = '700 12px Manrope, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    trend.points.forEach((point, i) => { if (!isWholeYear(i)) return; const { x, y } = chart.getDatasetMeta(1).data[start + i]!; ctx.strokeText(fmtCompact(point.total), x + 4, y - 9); ctx.fillText(fmtCompact(point.total), x + 4, y - 9); });
+    trend.points.forEach((point, i) => { if (!isLabelled(i)) return; const { x, y } = points[start + i]!; ctx.strokeText(fmtCompact(point.total), x + 4, y - 9); ctx.fillText(fmtCompact(point.total), x + 4, y - 9); });
     ctx.restore();
   },
 });

@@ -1,7 +1,20 @@
 import { useEffect, useRef, type DependencyList } from 'react';
-import { Chart, registerables, type ChartConfiguration } from 'chart.js';
+import { Chart, registerables, type ChartConfiguration, type Plugin } from 'chart.js';
 
-Chart.register(...registerables);
+const LEGEND_GAP = 16;
+
+// Chart.js has no option for the space between the legend and the plot, so the legend is made taller than its content.
+const legendGap: Plugin = {
+  id: 'legend-gap',
+  beforeInit: (chart) => {
+    const legend = chart.legend as unknown as { height: number; options: { display: boolean }; fit: () => void } | undefined;
+    if (!legend) return;
+    const fit = legend.fit.bind(legend);
+    legend.fit = () => { fit(); if (legend.options.display) legend.height += LEGEND_GAP; };
+  },
+};
+
+Chart.register(...registerables, legendGap);
 Chart.defaults.font.family = 'Manrope, system-ui, sans-serif';
 Chart.defaults.font.size = 12;
 Chart.defaults.animation = false;

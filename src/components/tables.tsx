@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import type { CashItem } from '../types/savings';
 import { fmtExact, fmtMonth, fmtPct, fmtSigned, fmtZl } from '../lib/format';
-import type { BalanceMonth } from '../lib/months';
+import { closedAccounts, type BalanceMonth } from '../lib/months';
 import { shortAccountName } from '../lib/names';
 import { parseNoteParts } from '../lib/note';
 import { accountKey, accountTotals, bankTotals, categoryTotals } from '../lib/stats';
@@ -12,11 +12,12 @@ export function Change({ value }: { value: number | null }) {
   return <span className={Math.round(value) > 0 ? 'up' : Math.round(value) < 0 ? 'down' : ''}>{fmtSigned(value)}</span>;
 }
 
-export function AccountsTable({ current, previous, bankColor }: { current: BalanceMonth; previous: BalanceMonth | null; bankColor: (bank: string) => string }) {
+export function AccountsTable({ current, earlier, bankColor }: { current: BalanceMonth; earlier: BalanceMonth[]; bankColor: (bank: string) => string }) {
+  const previous = earlier.at(-1);
   const accountsBefore = previous && accountTotals(previous.accounts);
   const banksBefore = previous && new Map(bankTotals(previous.accounts).map((b) => [b.bank, b.total]));
-  const banks = bankTotals(current.accounts);
-  const closed = previous ? bankTotals(previous.accounts).filter((b) => !banks.some((now) => now.bank === b.bank)) : [];
+  const closed = closedAccounts(current, earlier);
+  const banks = bankTotals([...current.accounts, ...closed]);
   const share = (amount: number) => current.total ? fmtPct(amount / current.total) : '—';
   return (
     <div className="scroll">
@@ -26,10 +27,9 @@ export function AccountsTable({ current, previous, bankColor }: { current: Balan
           {banks.map(({ bank, accounts, total }) => (
             <Fragment key={bank}>
               <tr className="em"><td><i className="swatch" style={{ background: bankColor(bank) }} />{bank}</td><td className="num">{fmtExact(total)}</td><td className="num">{share(total)}</td>{banksBefore && <td className="num">{fmtSigned(total - (banksBefore.get(bank) ?? 0))}</td>}</tr>
-              {[...accounts].sort((a, b) => b.amount! - a.amount!).map((account) => <tr key={account.id}><td className="sub-item"><a href={account.url} target="_blank" rel="noreferrer">{shortAccountName(bank, account.name)}</a></td><td className="num">{fmtExact(account.amount!)}</td><td className="num muted">{share(account.amount!)}</td>{accountsBefore && <td className="num muted">{fmtSigned(account.amount! - (accountsBefore.get(accountKey(bank, account.name)) ?? 0))}</td>}</tr>)}
+              {[...accounts].sort((a, b) => Number(closed.includes(a)) - Number(closed.includes(b)) || b.amount! - a.amount!).map((account) => <tr key={account.id} className={closed.includes(account) ? 'muted' : ''}><td className="sub-item"><a href={account.url} target="_blank" rel="noreferrer">{shortAccountName(bank, account.name)}</a></td><td className="num">{fmtExact(account.amount!)}</td><td className="num muted">{share(account.amount!)}</td>{accountsBefore && <td className="num muted">{fmtSigned(account.amount! - (accountsBefore.get(accountKey(bank, account.name)) ?? 0))}</td>}</tr>)}
             </Fragment>
           ))}
-          {closed.map(({ bank, total }) => <tr key={bank}><td className="muted"><i className="swatch" style={{ background: bankColor(bank) }} />{bank}, no longer listed</td><td className="num muted">—</td><td className="num muted">—</td><td className="num muted">{fmtSigned(-total)}</td></tr>)}
         </tbody>
       </table>
     </div>

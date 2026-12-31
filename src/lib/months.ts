@@ -1,6 +1,6 @@
 import type { Account, Snapshot } from '../types/savings';
 import { addMonths, monthStart } from './format';
-import { sumAmounts, toCents } from './stats';
+import { accountKey, sumAmounts, toCents } from './stats';
 
 export interface Month {
   snapshot: Snapshot;
@@ -64,4 +64,11 @@ export function inPeriod(months: Month[], key: PeriodKey, custom: MonthRange): M
   if (!newest) return months;
   const first = addMonths(monthStart(newest.date), 1 - Number(key.slice(4))).slice(0, 7);
   return months.filter((m) => m.month >= first);
+}
+
+// Accounts listed in an earlier month but no longer in this one, latest entry of each. One that is listed without an amount is not closed, its balance is just not known yet.
+export function closedAccounts(current: BalanceMonth, earlier: BalanceMonth[]): Account[] {
+  const listed = new Set(current.snapshot.accounts.map((a) => accountKey(a.bank, a.name)));
+  const latest = new Map(earlier.flatMap((m) => m.accounts).map((a) => [accountKey(a.bank, a.name), a]));
+  return [...latest].filter(([key]) => !listed.has(key)).map(([, account]) => ({ ...account, amount: 0 }));
 }

@@ -17,7 +17,7 @@ interface DashboardProps {
   onToggleTheme: () => void;
 }
 
-const TREND_YEARS = [1, 2, 3, 4, 5];
+const TREND_YEARS = [1, 2, 3, 4, 5, 6, 7];
 const NO_SNAPSHOTS: Snapshot[] = [];
 
 function Kpi({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
@@ -104,7 +104,7 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
       months, gains, balances, cashFlows, averageGain, last, income,
       expenses: sum(cashFlows.map((m) => m.expenses)),
       latest: gains.at(-1) ?? null,
-      previousBalance: allMonths.filter(hasBalance).filter((m) => last && m.month < last.month).at(-1) ?? null,
+      earlierBalances: allMonths.filter(hasBalance).filter((m) => last && m.month < last.month),
       incomeAverages: averageByCategory(cashFlows, (m) => m.snapshot.income),
       expenseAverages: averageByCategory(cashFlows, (m) => m.snapshot.expenses),
     };
@@ -204,7 +204,7 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
 
         <div className="grid2">
           {trend && <Panel title="Trend" hint={<span className="segmented" role="radiogroup" aria-label="Show the trend for">{TREND_YEARS.map((years) => <button key={years} type="button" role="radio" aria-checked={trendYears === years} aria-label={plural(years, 'year')} className={trendYears === years ? 'on' : ''} onClick={() => setTrendYears(String(years))}>{years}y</button>)}</span>}><TrendChart months={view.balances} laterMonths={laterMonths} trend={trend} colors={colors} /></Panel>}
-          {last && <Panel title="Accounts" hint={`on ${fmtDate(last.date)}`}><AccountsTable current={last} previous={view.previousBalance} bankColor={bankColor} /></Panel>}
+          {last && <Panel title="Accounts" hint={`on ${fmtDate(last.date)}`}><AccountsTable current={last} earlier={view.earlierBalances} bankColor={bankColor} /></Panel>}
         </div>
       </main>
     </>
