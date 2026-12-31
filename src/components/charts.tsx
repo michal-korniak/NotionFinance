@@ -78,17 +78,17 @@ export function BalanceChart({ months, colors: c }: { months: BalanceMonth[]; co
   return <div className="chart"><canvas ref={ref} role="img" aria-label="Total savings at the end of each month" /></div>;
 }
 
-const MIN_YEAR_LABEL_GAP = 44;
-const isWholeYear = (index: number) => index > 0 && index % 12 === 0;
+const MIN_TREND_LABEL_GAP = 44;
+const isMarked = (trend: Trend, index: number) => index > 0 && trend.points[index]!.month.endsWith('-12');
 
-const yearlyTrendValues = (trend: Trend, c: ChartColors): Plugin => ({
-  id: 'yearly-trend-values',
+// Labels go from the end backwards, so the last year always has one and the others give way when there is no room.
+const trendValues = (trend: Trend, c: ChartColors): Plugin => ({
+  id: 'trend-values',
   afterDatasetsDraw: (chart) => {
     const { ctx } = chart;
     const start = chart.data.labels!.length - trend.points.length;
     const points = chart.getDatasetMeta(1).data;
-    const yearsPerLabel = Math.ceil(MIN_YEAR_LABEL_GAP / (points[start + 12]!.x - points[start]!.x));
-    const isLabelled = (index: number) => isWholeYear(index) && (trend.points.length - 1 - index) / 12 % yearsPerLabel === 0;
+    let labelledFrom = Infinity;
     ctx.save();
     ctx.fillStyle = c.ink;
     ctx.strokeStyle = c.panel;
@@ -97,7 +97,14 @@ const yearlyTrendValues = (trend: Trend, c: ChartColors): Plugin => ({
     ctx.font = '700 12px Manrope, system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    trend.points.forEach((point, i) => { if (!isLabelled(i)) return; const { x, y } = points[start + i]!; ctx.strokeText(fmtCompact(point.total), x + 4, y - 9); ctx.fillText(fmtCompact(point.total), x + 4, y - 9); });
+    for (let i = trend.points.length - 1; i > 0; i--) {
+      const { x, y } = points[start + i]!;
+      if (!isMarked(trend, i) || labelledFrom - x < MIN_TREND_LABEL_GAP) continue;
+      const text = fmtCompact(trend.points[i]!.total);
+      ctx.strokeText(text, x + 4, y - 9);
+      ctx.fillText(text, x + 4, y - 9);
+      labelledFrom = x;
+    }
     ctx.restore();
   },
 });
@@ -114,9 +121,9 @@ export function TrendChart({ months, laterMonths, trend, colors: c }: { months: 
       type: 'line',
       data: { labels: all.map((m) => m.month), datasets: [
         { label: 'Actual', data: actual, borderColor: c.accent, backgroundColor: alpha(c.accent, 0.1), fill: 'start', borderWidth: 2, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: c.accent, pointBorderColor: c.panel },
-        { label: `Trend (${fmtSigned(trend.gainPerMonth)} a month)`, data: [...beforeTrend.map(() => null), ...trend.points.map((p) => p.total)], borderColor: c.ink, backgroundColor: c.ink, borderWidth: 1.5, borderDash: [6, 4], pointRadius: [...beforeTrend.map(() => 0), ...trend.points.map((_, i) => (isWholeYear(i) ? 5 : 0))], pointHoverRadius: 6, pointBorderWidth: 2, pointBackgroundColor: c.ink, pointBorderColor: c.panel },
+        { label: `Trend (${fmtSigned(trend.gainPerMonth)} a month)`, data: [...beforeTrend.map(() => null), ...trend.points.map((p) => p.total)], borderColor: c.ink, backgroundColor: c.ink, borderWidth: 1.5, borderDash: [6, 4], pointRadius: [...beforeTrend.map(() => 0), ...trend.points.map((_, i) => (isMarked(trend, i) ? 5 : 0))], pointHoverRadius: 6, pointBorderWidth: 2, pointBackgroundColor: c.ink, pointBorderColor: c.panel },
       ] },
-      plugins: [yearlyTrendValues(trend, c)],
+      plugins: [trendValues(trend, c)],
       options: {
         ...baseOptions,
         plugins: {
@@ -127,7 +134,7 @@ export function TrendChart({ months, laterMonths, trend, colors: c }: { months: 
       },
     } as ChartConfiguration;
   }, [months, laterMonths, trend, c]);
-  return <div className="chart fill"><canvas ref={ref} role="img" aria-label="Total savings continued with the trend of the coming years" /></div>;
+  return <div className="chart fill"><canvas ref={ref} role="img" aria-label="Total savings continued with the trend" /></div>;
 }
 
 export function CashFlowChart({ months, colors: c }: { months: CashFlowMonth[]; colors: ChartColors }) {

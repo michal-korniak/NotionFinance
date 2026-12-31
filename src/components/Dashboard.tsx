@@ -4,11 +4,12 @@ import type { CashItem, Snapshot } from '../types/savings';
 import type { SavingsController } from '../hooks/useSavings';
 import type { Theme } from '../hooks/useTheme';
 import { usePref } from '../hooks/usePref';
-import { fmtDate, fmtExact, fmtMonth, fmtSigned, fmtZl, plural } from '../lib/format';
+import { fmtDate, fmtExact, fmtMonth, fmtSigned, fmtZl, plural, shiftMonth } from '../lib/format';
 import { hasBalance, hasCashFlow, hasGain, inPeriod, isEmptyMonth, isNextMonth, toMonths, type CashFlowMonth, type GainMonth, type Month, type PeriodKey } from '../lib/months';
 import type { FinanceImport } from '../lib/notion/notionFinance';
 import { average, categoryTotals, projectTrend, sum, sumAmounts } from '../lib/stats';
 import { BalanceChart, CashFlowChart, CompositionChart, MonthlyGainChart, readChartColors, TrendChart, type ChartColors, type Series } from './charts';
+import { TrendEnd } from './TrendEnd';
 import { AccountsTable, CategoryBreakdown, type Baseline, Change } from './tables';
 
 interface DashboardProps {
@@ -17,7 +18,6 @@ interface DashboardProps {
   onToggleTheme: () => void;
 }
 
-const TREND_YEARS = [1, 2, 3, 4, 5, 6, 7];
 const NO_SNAPSHOTS: Snapshot[] = [];
 
 function Kpi({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
@@ -71,7 +71,7 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
   const [customFrom, setCustomFrom] = usePref<string>('period-from', '');
   const [customTo, setCustomTo] = usePref<string>('period-to', '');
   const [comparison, setComparison] = usePref<string>('compare-with', 'previous');
-  const [trendYearsPref, setTrendYears] = usePref<string>('trend-years', '1');
+  const [trendEndPref, setTrendEnd] = usePref<string>('trend-end', '');
   const [detailMonth, setDetailMonth] = useState<string | null>(null);
   const [colors, setColors] = useState<ChartColors>(readChartColors);
 
@@ -113,10 +113,10 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
   const series = useMemo<Series[]>(() => banks.map((name, i) => ({ name, color: colors.series[i] ?? colors.muted, value: (accounts) => sumAmounts(accounts.filter((a) => a.bank === name)) })), [banks, colors]);
 
   const { last, latest } = view;
-  const trendYears = TREND_YEARS.find((years) => String(years) === trendYearsPref) ?? 1;
+  const trendEnd = last && trendEndPref > last.month ? trendEndPref : last ? shiftMonth(last.month, 12) : '';
   const canProject = view.gains.length > 1 && last !== null;
   const laterMonths = useMemo(() => last ? allMonths.filter(hasBalance).filter((m) => m.month > last.month) : [], [allMonths, last]);
-  const trend = useMemo(() => canProject && last ? projectTrend(last.month, last.total, view.averageGain, trendYears) : null, [canProject, last, view.averageGain, trendYears]);
+  const trend = useMemo(() => canProject && last ? projectTrend(last.month, last.total, view.averageGain, trendEnd) : null, [canProject, last, view.averageGain, trendEnd]);
   const detail = view.cashFlows.find((m) => m.month === detailMonth) ?? view.cashFlows.at(-1) ?? null;
   const detailIndex = detail ? view.cashFlows.indexOf(detail) : -1;
   const older = view.cashFlows[detailIndex - 1];
@@ -203,7 +203,7 @@ export function Dashboard({ controller, theme, onToggleTheme }: DashboardProps) 
         )}
 
         <div className="grid2">
-          {trend && <Panel title="Trend" hint={<span className="segmented" role="radiogroup" aria-label="Show the trend for">{TREND_YEARS.map((years) => <button key={years} type="button" role="radio" aria-checked={trendYears === years} aria-label={plural(years, 'year')} className={trendYears === years ? 'on' : ''} onClick={() => setTrendYears(String(years))}>{years}y</button>)}</span>}><TrendChart months={view.balances} laterMonths={laterMonths} trend={trend} colors={colors} /></Panel>}
+          {trend && <Panel title="Trend" hint={<TrendEnd start={last!.month} end={trendEnd} onChange={setTrendEnd} />}><TrendChart months={view.balances} laterMonths={laterMonths} trend={trend} colors={colors} /></Panel>}
           {last && <Panel title="Accounts" hint={`on ${fmtDate(last.date)}`}><AccountsTable current={last} earlier={view.earlierBalances} bankColor={bankColor} /></Panel>}
         </div>
       </main>

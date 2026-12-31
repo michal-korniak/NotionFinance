@@ -23,4 +23,4 @@ Notion's API sends no CORS headers, so locally the Vite dev/preview server proxi
 - The sums and `Zmiana` columns in Notion are not used; the app adds up the rows itself.
 - The gain of a month is the change in balances since the month before. When that month has no balances, it is income minus expenses. When both are known and differ, the dashboard says so.
 - Categories are compared with the previous month or with the monthly average of the selected period; the switch is next to the month's name.
-- Averages cover the period selected at the top; **Custom** lets you pick the first and last month. The trend chart starts where that period ends, covers the next 1 to 7 years and adds the period's average gain every month. For a period in the past it also shows how the savings really went on.
+- Averages cover the period selected at the top; **Custom** lets you pick the first and last month. The trend chart starts where that period ends, runs until the month you choose and adds the period's average gain every month. For a period in the past it also shows how the savings really went on.

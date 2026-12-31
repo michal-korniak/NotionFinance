@@ -93,6 +93,8 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans)
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding-top: 24px; padding-bottom: 20px; }
 .toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--hero-muted); font-weight: 600; }
 .toolbar select { max-width: 210px; background: rgba(255, 255, 255, .08); color: var(--hero-ink); border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; padding: 8px 10px; min-height: 40px; font-size: 15px; }
+.trend-end { display: inline-flex; align-items: center; gap: 6px; }
+.trend-end select { min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 600; }
 .toolbar select option { color: #0f1714; background: #fff; }
 .segmented { display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
 .segmented button { min-height: 28px; padding: 2px 12px; border-radius: 7px; font-size: 13px; font-weight: 700; color: var(--muted); }

@@ -1,5 +1,5 @@
 import type { Account, CashItem } from '../types/savings';
-import { addMonths } from './format';
+import { shiftMonth } from './format';
 import { nameKey, shortAccountName } from './names';
 
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
@@ -29,8 +29,10 @@ export interface Trend {
   points: TrendPoint[];
 }
 
-export function projectTrend(month: string, total: number, gainPerMonth: number, years: number): Trend {
-  return { gainPerMonth, points: Array.from({ length: years * 12 + 1 }, (_, i) => ({ month: addMonths(`${month}-01`, i).slice(0, 7), total: toCents(total + gainPerMonth * i) })) };
+export function projectTrend(month: string, total: number, gainPerMonth: number, endMonth: string): Trend {
+  const points = [{ month, total }];
+  while (points.at(-1)!.month < endMonth) points.push({ month: shiftMonth(month, points.length), total: toCents(total + gainPerMonth * points.length) });
+  return { gainPerMonth, points };
 }
 
 export const bankTotals = (accounts: Account[]) => [...groupBy(accounts, (a) => a.bank)].map(([bank, rows]) => ({ bank, accounts: rows, total: sumAmounts(rows) })).sort((a, b) => b.total - a.total);

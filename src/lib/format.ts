@@ -9,6 +9,7 @@ export function parseDate(s: string): Date {
 export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const monthStart = (s: string) => `${s.slice(0, 7)}-01`;
+export const shiftMonth = (month: string, by: number) => addMonths(`${month}-01`, by).slice(0, 7);
 export const addMonths = (s: string, n: number) => { const d = parseDate(s); return isoDate(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 
 const MINUS = '−';
