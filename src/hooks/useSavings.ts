@@ -62,7 +62,7 @@ export function useSavings(): SavingsController {
 
   const connect = useCallback(async (token: string, databaseInput: string) => {
     const pageId = parseDatabaseId(databaseInput);
-    if (!pageId) return 'Paste the link to the Finanse 2026 page.';
+    if (!pageId) return 'Paste the link to the Finanse page.';
     const failure = await load(token, pageId);
     if (!failure) { notionSettings.save(token, databaseInput); setConnected(true); }
     return failure;

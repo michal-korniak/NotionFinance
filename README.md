@@ -1,6 +1,6 @@
 # NotionFinance
 
-Monthly gain, income, expenses and savings from the Notion page **Finanse / Finanse 2026**, read live from the Notion API in the browser. Same setup as NotionActivity and NotionFamilyTree: Vite + React + TypeScript + Tailwind, the token and page link are entered on the start screen and kept only in the browser's localStorage, and the last import is cached there. Notion is queried only when connecting and when you press the refresh button; opening the page shows the cached data. Changes are written to Notion only when you press **Save to Notion** or delete a month.
+Monthly gain, income, expenses and savings from the Notion page **Finanse**, read live from the Notion API in the browser. Same setup as NotionActivity and NotionFamilyTree: Vite + React + TypeScript + Tailwind, the token and page link are entered on the start screen and kept only in the browser's localStorage, and the last import is cached there. Notion is queried only when connecting and when you press the refresh button; opening the page shows the cached data. Changes are written to Notion only when you press **Save to Notion** or delete a month.
 
 ## Running
 
@@ -14,7 +14,7 @@ Notion's API sends no CORS headers, so locally the Vite dev/preview server proxi
 ## Connecting
 
 1. Create an internal integration at https://www.notion.so/profile/integrations (it needs to read, update and insert content) and copy its secret.
-2. In Notion, open the **Finanse 2026** page → `•••` → **Connections** and add the integration. The four databases on the page are included.
+2. In Notion, open the **Finanse** page → `•••` → **Connections** and add the integration. The four databases on the page are included.
 3. Paste the secret and the page link on the start screen.
 
 ## Editing

@@ -63,7 +63,7 @@ interface NotionDatabase {
 
 function friendlyMessage(status: number, code: string, message: string): string {
   if (status === 401) return 'Notion rejected the token. Check that it is the secret of an internal integration.';
-  if (status === 404 || code === 'object_not_found') return 'Not found. Check the link and that the Finanse 2026 page is shared with your integration (••• → Connections).';
+  if (status === 404 || code === 'object_not_found') return 'Not found. Check the link and that the Finanse page is shared with your integration (••• → Connections).';
   if (status === 403) return 'The integration has no access. Give it permission to read, update and insert content.';
   if (status === 502 || status === 504) return 'Could not reach Notion through the proxy. Locally, run the app with "npm run dev" or "npm run preview".';
   return message || `The request to Notion failed (${status}).`;

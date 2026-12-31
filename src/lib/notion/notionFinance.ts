@@ -3,7 +3,7 @@ import { nameKey } from '../names';
 import { groupBy } from '../stats';
 import { NotionClient, NotionError, type NotionPage, type NotionPropertySchema, type NotionRichText } from './notionClient';
 
-// Database and property names on the "Finanse 2026" page in Notion.
+// Database and property names on the "Finanse" page in Notion.
 export const SNAPSHOTS_DATABASE = 'Snapshoty';
 export const SNAPSHOT_PROPERTIES = { name: 'Nazwa', date: 'Data', savings: 'Oszczędności', income: 'Przychody', expenses: 'Wydatki' } as const;
 export const ACCOUNT_PROPERTIES = { name: 'Nazwa', snapshot: 'Snapshot', bank: 'Bank', amount: 'Kwota' } as const;
@@ -79,7 +79,7 @@ export function buildSnapshots(pages: Record<keyof DataSources, NotionPage[]>): 
 
 function requireProperties(schema: Record<string, NotionPropertySchema>, database: string, properties: Record<string, string>) {
   const missing = Object.values(properties).filter((property) => !schema[property]);
-  if (missing.length) throw new NotionError(400, 'missing_property', `The ${database} database has no ${missing.map((m) => `"${m}"`).join(', ')} property. Paste the link to the whole Finanse 2026 page.`);
+  if (missing.length) throw new NotionError(400, 'missing_property', `The ${database} database has no ${missing.map((m) => `"${m}"`).join(', ')} property. Paste the link to the whole Finanse page.`);
 }
 
 const optionNames = (property: NotionPropertySchema | undefined) => property?.select?.options.map((o) => o.name) ?? [];
@@ -90,13 +90,13 @@ export async function importFinance(token: string, linkedId: string, onProgress:
   onProgress('Connecting…');
   const databases = await client.childDatabases(linkedId);
   const snapshotsDatabase = databases.find((d) => nameKey(d.title) === nameKey(SNAPSHOTS_DATABASE));
-  if (databases.length && !snapshotsDatabase) throw new NotionError(400, 'missing_database', `This page has no ${SNAPSHOTS_DATABASE} database. Paste the link to the Finanse 2026 page.`);
+  if (databases.length && !snapshotsDatabase) throw new NotionError(400, 'missing_database', `This page has no ${SNAPSHOTS_DATABASE} database. Paste the link to the Finanse page.`);
   const snapshotsSource = await client.retrieveDataSourceId(snapshotsDatabase?.id ?? linkedId);
   const snapshotSchema = await client.retrieveDataSourceSchema(snapshotsSource);
   requireProperties(snapshotSchema, SNAPSHOTS_DATABASE, SNAPSHOT_PROPERTIES);
   const related = (property: string) => {
     const id = snapshotSchema[property]?.relation?.data_source_id;
-    if (!id) throw new NotionError(400, 'missing_relation', `"${property}" in ${SNAPSHOTS_DATABASE} does not link to a database the integration can read. Connect it to the whole Finanse 2026 page.`);
+    if (!id) throw new NotionError(400, 'missing_relation', `"${property}" in ${SNAPSHOTS_DATABASE} does not link to a database the integration can read. Connect it to the whole Finanse page.`);
     return id;
   };
   const sources: DataSources = { snapshots: snapshotsSource, savings: related(SNAPSHOT_PROPERTIES.savings), income: related(SNAPSHOT_PROPERTIES.income), expenses: related(SNAPSHOT_PROPERTIES.expenses) };

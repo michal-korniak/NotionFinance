@@ -21,7 +21,7 @@ export function NotionConnect({ onConnect, progress, loadError }: NotionConnectP
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!token.trim()) { setError('Paste your Notion integration token.'); return; }
-    if (!database.trim()) { setError('Paste the link to the Finanse 2026 page.'); return; }
+    if (!database.trim()) { setError('Paste the link to the Finanse page.'); return; }
     setError(null);
     setError(await onConnect(token.trim(), database.trim()));
   };
@@ -49,8 +49,8 @@ export function NotionConnect({ onConnect, progress, loadError }: NotionConnectP
               </div>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-zinc-500">Link to the Finanse 2026 page</span>
-              <input value={database} onChange={(e) => setDatabase(e.target.value)} placeholder="https://app.notion.com/p/…/Finanse-2026-0123456789abcdef0123456789abcdef" spellCheck={false} className={inputClass} />
+              <span className="mb-1 block text-xs font-semibold text-zinc-500">Link to Finanse page</span>
+              <input value={database} onChange={(e) => setDatabase(e.target.value)} placeholder="https://app.notion.com/p/…/Finanse-0123456789abcdef0123456789abcdef" spellCheck={false} className={inputClass} />
             </label>
           </div>
 
@@ -73,7 +73,7 @@ export function NotionConnect({ onConnect, progress, loadError }: NotionConnectP
             <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed">
               <li>Open <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noreferrer" className="text-zinc-700 underline underline-offset-2 dark:text-zinc-300">notion.so/profile/integrations</a> and create an internal integration that can read, update and insert content.</li>
               <li>Copy its "Internal Integration Secret" (it starts with <code className="font-mono">ntn_</code>).</li>
-              <li>In Notion, open the <span className="font-medium">Finanse 2026</span> page, click <span className="font-medium">•••</span> → <span className="font-medium">Connections</span> and add your integration. The databases on the page are included.</li>
+              <li>In Notion, open the <span className="font-medium">Finanse</span> page, click <span className="font-medium">•••</span> → <span className="font-medium">Connections</span> and add your integration. The databases on the page are included.</li>
             </ol>
           </details>
           <details className="mt-2 text-xs text-zinc-500">
